@@ -33,6 +33,28 @@ migrate_irq()
     done
 }
 
+hotplug_dmesg_snapshot()
+{
+	dir="${TST_TMPDIR:-/tmp}"
+	command -v dmesg >/dev/null 2>&1 || return 1
+	out=$(mktemp "$dir/ltp-dmesg.XXXXXXXXXX" 2>/dev/null) || return 1
+	dmesg 2>/dev/null > "$out"
+	echo "$out"
+}
+
+hotplug_vector_exhausted()
+{
+	old="$1"
+	command -v dmesg >/dev/null 2>&1 || return 1
+	pat='reserved vectors.*irq request may fail'
+	if [ -n "$old" ] && [ -f "$old" ]; then
+		old_lines=$(wc -l < "$old" 2>/dev/null)
+		dmesg 2>/dev/null | sed "1,${old_lines}d" | tail -n 400 | grep -Eiq "$pat"
+		return $?
+	fi
+	dmesg 2>/dev/null | tail -n 400 | grep -Eiq "$pat"
+}
+
 
 # get_affinity(PID)
 #

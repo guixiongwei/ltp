@@ -60,14 +60,21 @@ do_offline()
 	# Migrate some irq's this way first.
 	IRQS=`get_all_irqs`
 	migrate_irq "${CPU}" "${IRQS}"
+	DMESG_OLD=$(hotplug_dmesg_snapshot) || DMESG_OLD=""
 	offline_cpu ${CPU}
 	if [ $? -ne 0 ]; then
+		if hotplug_vector_exhausted "$DMESG_OLD"; then
+			[ -n "$DMESG_OLD" ] && rm -f "$DMESG_OLD"
+			tst_brkm TCONF "Insufficient IRQ vectors to complete CPU hotplug IRQ migration"
+		fi
+		[ -n "$DMESG_OLD" ] && rm -f "$DMESG_OLD"
 		if [ "$CPU" -ne 0 ]; then
 			CPU_COUNT=$((CPU_COUNT+1))
 			eval "OFFLINE_CPU_${CPU_COUNT}=$1"
 		fi
 		return 1
 	fi
+	[ -n "$DMESG_OLD" ] && rm -f "$DMESG_OLD"
 	return 0
 }
 

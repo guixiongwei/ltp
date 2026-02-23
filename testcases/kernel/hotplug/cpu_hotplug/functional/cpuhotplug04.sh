@@ -86,15 +86,29 @@ until [ $LOOP_COUNT -gt $HOTPLUG04_LOOPS ]; do
 		# If only some of the CPUs are hotpluggable,
 		# they all can be offlined.
 		if [ $cpu -eq $cpus_num ]; then
+			DMESG_OLD=$(hotplug_dmesg_snapshot) || DMESG_OLD=""
 			if offline_cpu $i 2> /dev/null; then
+				[ -n "$DMESG_OLD" ] && rm -f "$DMESG_OLD"
 				tst_brkm TFAIL "Have we just offlined the last CPU?"
 			else
+				if hotplug_vector_exhausted "$DMESG_OLD"; then
+					[ -n "$DMESG_OLD" ] && rm -f "$DMESG_OLD"
+					tst_brkm TCONF "Insufficient IRQ vectors to complete CPU hotplug IRQ migration"
+				fi
+				[ -n "$DMESG_OLD" ] && rm -f "$DMESG_OLD"
 				tst_resm TPASS "System prevented us from offlining the last CPU - $i"
 			fi
 		else
+			DMESG_OLD=$(hotplug_dmesg_snapshot) || DMESG_OLD=""
 			if ! offline_cpu $i; then
+				if hotplug_vector_exhausted "$DMESG_OLD"; then
+					[ -n "$DMESG_OLD" ] && rm -f "$DMESG_OLD"
+					tst_brkm TCONF "Insufficient IRQ vectors to complete CPU hotplug IRQ migration"
+				fi
+				[ -n "$DMESG_OLD" ] && rm -f "$DMESG_OLD"
 				tst_brkm TFAIL "Could not offline $i"
 			fi
+			[ -n "$DMESG_OLD" ] && rm -f "$DMESG_OLD"
 		fi
 	done
 

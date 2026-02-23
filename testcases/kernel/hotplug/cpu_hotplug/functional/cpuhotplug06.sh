@@ -86,9 +86,16 @@ until [ $LOOP_COUNT -gt $HOTPLUG06_LOOPS ]; do
 	sleep 1
 
 	# Now offline the CPU
+	DMESG_OLD=$(hotplug_dmesg_snapshot) || DMESG_OLD=""
 	if ! offline_cpu ${CPU_TO_TEST} ; then
+		if hotplug_vector_exhausted "$DMESG_OLD"; then
+			[ -n "$DMESG_OLD" ] && rm -f "$DMESG_OLD"
+			tst_brkm TCONF "Insufficient IRQ vectors to complete CPU hotplug IRQ migration"
+		fi
+		[ -n "$DMESG_OLD" ] && rm -f "$DMESG_OLD"
 		tst_brkm TBROK "CPU${CPU_TO_TEST} cannot be offlined"
 	fi
+	[ -n "$DMESG_OLD" ] && rm -f "$DMESG_OLD"
 
 	# Wait a little time for top to notice the CPU is gone
 	sleep 1

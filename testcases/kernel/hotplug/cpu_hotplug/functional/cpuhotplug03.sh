@@ -96,9 +96,16 @@ until [ $LOOP_COUNT -gt $HOTPLUG03_LOOPS ]; do
             fi
 	done
 
+	DMESG_OLD=$(hotplug_dmesg_snapshot) || DMESG_OLD=""
 	if ! offline_cpu ${CPU_TO_TEST} ; then
-		tst_resm TBROK "CPU${CPU_TO_TEST} cannot be offlined"
+		if hotplug_vector_exhausted "$DMESG_OLD"; then
+			[ -n "$DMESG_OLD" ] && rm -f "$DMESG_OLD"
+			tst_brkm TCONF "Insufficient IRQ vectors to complete CPU hotplug IRQ migration"
+		fi
+		[ -n "$DMESG_OLD" ] && rm -f "$DMESG_OLD"
+		tst_brkm TBROK "CPU${CPU_TO_TEST} cannot be offlined"
 	fi
+	[ -n "$DMESG_OLD" ] && rm -f "$DMESG_OLD"
 
 	# Start up a number of processes equal to twice the number of
 	# CPUs we have.  This is to help ensure we've got enough processes
